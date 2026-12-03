@@ -182,6 +182,50 @@ test("home.html: quick-view modal quantity selector resets, caps at 1, and adds 
   assert.equal(document.getElementById("cart-count").innerText, 4);
 });
 
+test("home.html: quick-view stepper buttons are disabled at 1 and at 99", () => {
+  const { document, context, productCards } = loadHtmlApp("home.html");
+  const minus = document.getElementById("popup-qty-minus");
+  const plus = document.getElementById("popup-qty-plus");
+
+  context.showProduct(productCards[0]);
+  assert.equal(minus.disabled, true);
+  assert.equal(plus.disabled, false);
+
+  context.changePopupQuantity(1);
+  assert.equal(minus.disabled, false);
+  assert.equal(plus.disabled, false);
+
+  context.changePopupQuantity(-1);
+  assert.equal(minus.disabled, true);
+
+  context.changePopupQuantity(98);
+  assert.equal(document.getElementById("popup-qty-value").innerText, 99);
+  assert.equal(plus.disabled, true);
+  assert.equal(minus.disabled, false);
+
+  context.changePopupQuantity(-1);
+  assert.equal(plus.disabled, false);
+
+  context.showProduct(productCards[1]);
+  assert.equal(minus.disabled, true);
+  assert.equal(plus.disabled, false);
+});
+
+test("home.html: disabled quick-view stepper buttons look disabled", () => {
+  const css = fs.readFileSync(path.join(process.cwd(), "style.css"), "utf8");
+  const rule = css.match(/\.popup-quantity button:disabled[^{]*\{([^}]*)\}/);
+  assert.ok(rule, "a .popup-quantity button:disabled rule exists");
+  assert.match(rule[1], /opacity\s*:\s*0\.4/);
+  assert.match(rule[1], /cursor\s*:\s*not-allowed/);
+});
+
+test("home.html: updatePopupQuantity skips missing stepper buttons", () => {
+  const { document, context } = loadHtmlApp("home.html");
+  const getElementById = document.getElementById.bind(document);
+  document.getElementById = (id) => (id === "popup-qty-minus" || id === "popup-qty-plus" ? null : getElementById(id));
+  assert.doesNotThrow(() => context.changePopupQuantity(1));
+});
+
 test("checkout.html and success.html: mock checkout moves cart to lastOrder and confirmation renders it", () => {
   const cartPayload = JSON.stringify([{ name: "Smart Watch", price: 4999, quantity: 2 }]);
   const checkout = loadHtmlApp("checkout.html", { cart: cartPayload });
