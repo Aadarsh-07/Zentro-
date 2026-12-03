@@ -696,7 +696,7 @@ document.getElementById("cart-count")
 .innerText = cartCount;
 function saveCart(){
 
-localStorage.setItem(
+safeSetStorage(
 "cart",
 JSON.stringify(cart)
 );
@@ -906,9 +906,9 @@ function clearCart(){
 
     cart = [];
 
-localStorage.removeItem("cart");
+safeRemoveStorage("cart");
 
-localStorage.setItem(
+safeSetStorage(
 "cartCount",
 0
 );

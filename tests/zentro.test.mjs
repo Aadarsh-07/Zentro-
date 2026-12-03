@@ -299,6 +299,61 @@ test("home.html: a second toast cancels the first timer and keeps its full 2 sec
   assert.equal(toast.classList.contains("show"), false);
 });
 
+// Storage that throws on every write, as a full quota or a private mode does.
+function breakStorageWrites(localStorage, name = "QuotaExceededError") {
+  const fail = () => {
+    const error = new Error("storage write refused");
+    error.name = name;
+    throw error;
+  };
+  localStorage.setItem = fail;
+  localStorage.removeItem = fail;
+}
+
+test("storage.js: safeSetStorage and safeRemoveStorage report whether the write worked", () => {
+  const { context, localStorage } = loadHtmlApp("home.html");
+  assert.equal(context.safeSetStorage("k", "v"), true);
+  assert.equal(localStorage.getItem("k"), "v");
+  assert.equal(context.safeRemoveStorage("k"), true);
+  assert.equal(localStorage.getItem("k"), null);
+
+  breakStorageWrites(localStorage, "SecurityError");
+  assert.equal(context.safeSetStorage("k", "v"), false);
+  assert.equal(context.safeRemoveStorage("k"), false);
+});
+
+test("home.html: addToCart and clearCart keep the cart UI working when storage throws", () => {
+  const app = loadHtmlApp("home.html");
+  const { document, localStorage, context } = app;
+  context.addToCart("Smart Watch", 4999);
+  const total = document.getElementById("cart-total").innerText;
+  breakStorageWrites(localStorage);
+
+  assert.doesNotThrow(() => context.addToCart("Smart Watch", 4999));
+  assert.equal(document.getElementById("cart-count").innerText, 2);
+  assert.notEqual(document.getElementById("cart-total").innerText, total);
+  assert.equal(document.getElementById("toast").classList.contains("show"), true);
+
+  assert.doesNotThrow(() => context.clearCart());
+  assert.equal(document.getElementById("cart-count").innerText, 0);
+  assert.equal(document.getElementById("cart-total").innerText, "Total: ₹0");
+});
+
+test("index.html and checkout.html: login and checkout still move on when storage throws", () => {
+  const index = loadHtmlApp("index.html");
+  breakStorageWrites(index.localStorage);
+  index.document.getElementById("nameInput").value = "Demo Shopper";
+  index.document.getElementById("phoneInput").value = "9876543210";
+  assert.doesNotThrow(() => index.context.enterWorld());
+  assert.equal(index.window.location.href, "home.html");
+
+  const checkout = loadHtmlApp("checkout.html", { cart: JSON.stringify([{ name: "Smart Watch", price: 4999, quantity: 1 }]) });
+  breakStorageWrites(checkout.localStorage);
+  checkout.document.getElementById("name").value = "Demo Shopper";
+  assert.doesNotThrow(() => checkout.context.placeOrder());
+  assert.equal(checkout.window.location.href, "success.html");
+});
+
 test("home.html and index.html: cart trigger, close icon and product cards use keyboard-reachable buttons", () => {
   const home = fs.readFileSync(path.join(process.cwd(), "home.html"), "utf8");
   const index = fs.readFileSync(path.join(process.cwd(), "index.html"), "utf8");
