@@ -128,6 +128,23 @@ test("home.html: a tampered cart name is text and an apostrophe still decrements
   assert.equal(app.document.getElementById("cart-count").innerText, 3);
 });
 
+test("home.html: each cart quantity button names the product it changes", () => {
+  const app = loadHtmlApp("home.html", {
+    cart: JSON.stringify([
+      { name: "iPhone 16", price: 10, quantity: 1 },
+      { name: "O'Brien", price: 5, quantity: 2 },
+    ]),
+  });
+  const rows = app.document.getElementById("cart-items")._children;
+  assert.equal(rows.length, 2);
+  for (const [row, name] of [[rows[0], "iPhone 16"], [rows[1], "O'Brien"]]) {
+    const minus = row._children.find((node) => node.textContent === "-");
+    const plus = row._children.find((node) => node.textContent === "+");
+    assert.equal(minus.getAttribute("aria-label"), "Decrease quantity of " + name);
+    assert.equal(plus.getAttribute("aria-label"), "Increase quantity of " + name);
+  }
+});
+
 test("home.html: searchProducts filters cards by title and quick-view modal adds selected item", () => {
   const app = loadHtmlApp("home.html");
   const { document, context, productCards } = app;
