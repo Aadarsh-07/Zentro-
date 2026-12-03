@@ -999,6 +999,14 @@ let popupQuantity = 1;
 const POPUP_QUANTITY_MAX = 99;
 function updatePopupQuantity(){
 document.getElementById("popup-qty-value").innerText = popupQuantity;
+const minus = document.getElementById("popup-qty-minus");
+const plus = document.getElementById("popup-qty-plus");
+if(minus){
+minus.disabled = popupQuantity <= 1;
+}
+if(plus){
+plus.disabled = popupQuantity >= POPUP_QUANTITY_MAX;
+}
 }
 function changePopupQuantity(delta){
 popupQuantity = Math.min(POPUP_QUANTITY_MAX, Math.max(1, popupQuantity + delta));
