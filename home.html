@@ -727,11 +727,17 @@ function updateShippingProgress(total){
 
 const progress = getShippingProgress(total);
 
-document.getElementById("shipping-status")
-.innerText = progress.message;
+const status = document.getElementById("shipping-status");
+if(status){
+status.innerText = progress.message;
+}
 
 const bar = document.getElementById("shipping-progress-bar");
+if(!bar){
+return;
+}
 bar.style.width = progress.percent + "%";
+bar.setAttribute("aria-valuenow", String(progress.percent));
 
 if(progress.unlocked){
 bar.classList.add("unlocked");
@@ -1155,7 +1161,7 @@ observer.observe(statsSection);
 <div id="shipping-progress">
 <p id="shipping-status">Add ₹5,000 more for Free Delivery 🚚</p>
 <div id="shipping-track">
-<div id="shipping-progress-bar"></div>
+<div id="shipping-progress-bar" role="progressbar" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0" aria-labelledby="shipping-status"></div>
 </div>
 </div>
 

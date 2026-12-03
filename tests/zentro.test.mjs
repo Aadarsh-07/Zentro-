@@ -388,6 +388,36 @@ test("home.html: free shipping bar reflects a cart restored from localStorage", 
   assert.equal(document.getElementById("shipping-progress-bar").style.width, "99%");
 });
 
+test("home.html: the free shipping bar is a progressbar that announces its percent", () => {
+  const home = fs.readFileSync(path.join(process.cwd(), "home.html"), "utf8");
+  assert.match(
+    home,
+    /<div id="shipping-progress-bar" role="progressbar" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0" aria-labelledby="shipping-status"><\/div>/
+  );
+
+  const { document, context } = loadHtmlApp("home.html");
+  const bar = document.getElementById("shipping-progress-bar");
+  assert.equal(bar.getAttribute("aria-valuenow"), "0");
+  context.addToCart("Headphones", 2999);
+  assert.equal(bar.getAttribute("aria-valuenow"), "60");
+  context.addToCart("Headphones", 2999);
+  assert.equal(bar.getAttribute("aria-valuenow"), "100");
+  context.clearCart();
+  assert.equal(bar.getAttribute("aria-valuenow"), "0");
+
+  const restored = loadHtmlApp("home.html", { cart: JSON.stringify([{ name: "Smart Watch", price: 4999, quantity: 1 }]) });
+  assert.equal(restored.document.getElementById("shipping-progress-bar").getAttribute("aria-valuenow"), "99");
+});
+
+test("home.html: updateShippingProgress skips a missing status or bar", () => {
+  for (const missing of ["shipping-status", "shipping-progress-bar"]) {
+    const { document, context } = loadHtmlApp("home.html");
+    const getElementById = document.getElementById.bind(document);
+    document.getElementById = (id) => (id === missing ? null : getElementById(id));
+    assert.doesNotThrow(() => context.updateShippingProgress(2999), missing);
+  }
+});
+
 test("home.html: popup image has a default empty alt in markup", () => {
   const home = fs.readFileSync(path.join(process.cwd(), "home.html"), "utf8");
   assert.match(home, /<img id="popup-image" alt="">/);
