@@ -688,7 +688,7 @@ Premium Shopping Experience For Everyone
 <script src="storage.js"></script>
 <script>
 
-let cart = safeParseStorage("cart");
+let cart = safeParseStorage("cart").filter(item => item && typeof item === "object");
 
 let cartCount = 0;
 let totalPrice = 0;
@@ -809,10 +809,14 @@ updateShippingProgress(totalPrice);
 
 
 function addToCart(productName, price, qty = 1){
+    const unitPrice = Number(price);
+    if(!productName || !Number.isFinite(unitPrice) || unitPrice < 0){
+        return;
+    }
     qty = Math.max(1, Math.floor(Number(qty) || 1));
     let existingProduct =
 cart.find(
-item => item.name === productName
+item => item && item.name === productName
 );
 if(existingProduct){
 
@@ -833,7 +837,7 @@ return;
 cart.push({
 
 name: productName,
-price: price,
+price: unitPrice,
 quantity: qty
 
 });
