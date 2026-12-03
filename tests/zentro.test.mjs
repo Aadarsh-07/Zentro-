@@ -261,6 +261,27 @@ test("home.html: handles malformed cart data without crashing", () => {
   assert.equal(app.document.getElementById("cart-total").innerText, "Total: ₹0");
 });
 
+test("home.html: addToCart skips null cart entries and refuses a bad name or price", () => {
+  const app = loadHtmlApp("home.html", { cart: "[null]" });
+  const { document, localStorage, context } = app;
+
+  assert.doesNotThrow(() => context.addToCart("iPhone 16", 79999));
+  assert.equal(document.getElementById("cart-count").innerText, 1);
+  assert.deepEqual(JSON.parse(localStorage.getItem("cart")), [{ name: "iPhone 16", price: 79999, quantity: 1 }]);
+
+  const total = document.getElementById("cart-total").innerText;
+  for (const [name, price] of [["Broken", NaN], ["Broken", -100], ["Broken", "invalid"], ["", 100]]) {
+    context.addToCart(name, price);
+    assert.equal(document.getElementById("cart-count").innerText, 1, `${name} at ${price}`);
+    assert.equal(document.getElementById("cart-total").innerText, total, `${name} at ${price}`);
+  }
+  assert.deepEqual(JSON.parse(localStorage.getItem("cart")), [{ name: "iPhone 16", price: 79999, quantity: 1 }]);
+
+  context.addToCart("AirPods", "24900", 2);
+  assert.equal(document.getElementById("cart-count").innerText, 3);
+  assert.equal(JSON.parse(localStorage.getItem("cart"))[1].price, 24900);
+});
+
 
 test("success.html: handles malformed lastOrder data without crashing", () => {
   assert.doesNotThrow(() => {
