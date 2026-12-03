@@ -112,6 +112,13 @@ function createElement(id = "", tagName = "div") {
     querySelector(selector) {
       return this._children.find((c) => c._matches === selector) || null;
     },
+    _attributes: new Map(),
+    setAttribute(name, value) {
+      this._attributes.set(name, String(value));
+    },
+    getAttribute(name) {
+      return this._attributes.has(name) ? this._attributes.get(name) : null;
+    },
   };
 }
 
